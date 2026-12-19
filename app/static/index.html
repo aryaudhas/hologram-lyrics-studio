@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hologram Lyrics Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<button id="screenExit" class="screen-exit" type="button" hidden>Tap the screen to go back</button>
+<div class="screen-tools">
+  <button class="screen-pill flip-btn" data-axis="h" type="button" aria-pressed="false" aria-label="Flip left and right" title="Mirror left and right">Flip &harr;</button>
+  <button class="screen-pill flip-btn" data-axis="v" type="button" aria-pressed="false" aria-label="Flip up and down" title="Mirror up and down">Flip &varr;</button>
+  <button id="btnAnim" class="screen-pill anim-btn" type="button" aria-label="Screen animation: Lyrics. Press to change." title="Change the screen animation">Lyrics</button>
+  <button id="btnSize" class="screen-pill" type="button" title="Set the real size of the 1.3 inch display">Size</button>
+</div>
+<div id="sizeCal" class="size-cal" role="dialog" aria-modal="true" aria-label="Real display size" tabindex="-1" hidden>
+  <h3>Real display size</h3>
+  <p class="cal-hint">Hold a bank card&rsquo;s short edge on the bar. Tap &minus; or + until the bar is the same width as the card. Then tap Done.</p>
+  <div class="cal-bar-wrap"><div id="calBar" class="cal-bar">bank card, 54 mm</div></div>
+  <div class="cal-row">
+    <button id="calMinus" class="btn ghost" type="button" aria-label="Smaller">&minus;</button>
+    <span id="calRead" class="cal-read">23.4 mm</span>
+    <button id="calPlus" class="btn ghost" type="button" aria-label="Bigger">+</button>
+  </div>
+  <div class="cal-row">
+    <button id="calCancel" class="btn ghost" type="button">Cancel</button>
+    <button id="calReset" class="btn ghost" type="button">Reset</button>
+    <button id="calDone" class="btn primary" type="button">Done</button>
+  </div>
+</div>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo-dot" aria-hidden="true"></div>
+    <div>
+      <h1>Hologram Lyrics Studio</h1>
+      <p class="sub">ESP32-C3 SuperMini &middot; 1.3&Prime; TFT 240&times;240 &middot; Plain synced lyrics</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="layout">
+    <div class="controls">
+      <section class="card">
+        <h2><span class="num">1</span> Spotify sync</h2>
+        <div class="src-tabs" role="tablist" aria-label="Spotify source">
+          <button id="srcPc" class="src-tab active" type="button" role="tab" aria-selected="true">This PC</button>
+          <button id="srcAcct" class="src-tab" type="button" role="tab" aria-selected="false">Spotify account</button>
+        </div>
+
+        <div id="pcNote">
+          <p class="hint">Follows the <b>Spotify app on this PC</b>. No login or setup is needed. Play a song in the Spotify app and its lyrics follow it here. For your phone or the web player, switch to <b>Spotify account</b>.</p>
+        </div>
+
+        <div id="spSetup" hidden>
+          <ol class="sp-steps">
+            <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a>, sign in and press <b>Create app</b>. Pick any name; select <b>Web API</b> if asked.</li>
+            <li>In the app settings, add this exact <b>Redirect URI</b>:
+              <div class="sp-uri"><code id="spRedirect">http://127.0.0.1:50731/</code><button id="spCopy" class="btn tiny" type="button">Copy</button></div>
+            </li>
+            <li>Open the app, copy its <b>Client ID</b> and paste it below.</li>
+          </ol>
+          <label>Client ID
+            <input id="spClient" placeholder="Paste your Spotify Client ID" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="btn-row">
+            <button id="spConnect" class="btn primary">Connect Spotify</button>
+          </div>
+          <p class="hint">No client secret is needed. This follows your account on any device (phone, PC or web). Spotify&rsquo;s free developer mode is for personal use: the app owner&rsquo;s Spotify account needs Premium. The login stays in this browser only.</p>
+        </div>
+
+        <div id="spAccount" hidden>
+          <p class="hint">Play any song in the Spotify app (phone, PC or web). This page finds the lyrics and keeps them in step with the song.</p>
+          <div class="btn-row">
+            <button id="spDisconnect" class="btn ghost">Disconnect Spotify</button>
+          </div>
+        </div>
+
+        <div id="followState" class="sp-state">
+          <span class="dot idle" id="stDot"></span>
+          <div class="sp-state-text">
+            <strong id="stTitle">Following Spotify on this PC</strong>
+            <span id="stDetail">Waiting for a song&hellip;</span>
+          </div>
+        </div>
+
+        <div id="followBox">
+          <label class="check"><input type="checkbox" id="followChk" checked> Follow playback</label>
+          <label class="offset" for="offsetRange">Lyrics timing offset <span id="offsetVal">0.0 s</span>
+            <input id="offsetRange" type="range" min="-2" max="2" step="0.1" value="0">
+          </label>
+          <p class="hint">If the lyrics come early or late, move the offset. To preview a song by hand instead, turn follow off or press Show lyrics in step 2.</p>
+        </div>
+
+        <p id="spError" class="error" hidden></p>
+      </section>
+
+      <section class="card">
+        <h2><span class="num">2</span> Song by hand</h2>
+        <div class="field">
+          <label class="field-label" for="songSearch">Search a song</label>
+          <div class="search-wrap">
+            <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4.2-4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input id="songSearch" type="text" placeholder="Start typing a song or artist…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="songResults" aria-autocomplete="list">
+            <button id="searchClear" class="search-clear" type="button" aria-label="Clear search" hidden>&times;</button>
+            <div id="songResults" class="results" role="listbox" aria-label="Song suggestions" hidden></div>
+          </div>
+        </div>
+        <p class="hint search-status" id="searchStatus" hidden></p>
+        <div class="or-row"><span>or type it by hand</span></div>
+        <label>Song title
+          <input id="track" placeholder="e.g. My Way" autocomplete="off">
+        </label>
+        <label>Artist
+          <input id="artist" placeholder="e.g. Frank Sinatra" autocomplete="off">
+        </label>
+        <div class="btn-row">
+          <button id="btn-show" class="btn primary">Show lyrics</button>
+        </div>
+        <p class="hint">No Spotify? Pick a song here to show its lyrics. Load an audio file in the player to lock the lyrics to your own music.</p>
+      </section>
+
+      <section class="card">
+        <h2><span class="num">3</span> Status</h2>
+        <ol class="steps" id="steps">
+          <li data-step="lyrics"><span class="dot"></span><span class="label">Find timed lyrics</span><em>waiting</em></li>
+          <li data-step="render"><span class="dot"></span><span class="label">Show the lyrics</span><em>waiting</em></li>
+        </ol>
+        <p id="errorBox" class="error" hidden></p>
+        <p class="hint" id="planMeta">No lyrics yet. Connect Spotify, or pick a song.</p>
+      </section>
+    </div>
+
+    <div class="stage-col">
+      <section class="card stage-card">
+        <div class="stage-head">
+          <h2>Simulated screen</h2>
+          <div class="badges">
+            <span class="badge" id="badgeSong">no song</span>
+            <span class="badge" id="badgeFont">Indie Flower</span>
+            <span class="badge" id="badgeMode">manual</span>
+            <button class="btn tiny ghost flip-btn" data-axis="h" type="button" aria-pressed="false" aria-label="Flip left and right" title="Mirror left and right">Flip &harr;</button>
+            <button class="btn tiny ghost flip-btn" data-axis="v" type="button" aria-pressed="false" aria-label="Flip up and down" title="Mirror up and down">Flip &varr;</button>
+            <select id="animSel" class="anim-sel" aria-label="Screen animation" title="Show an animation on the screen">
+              <option value="">Lyrics</option>
+              <option value="globe">Earth globe</option>
+              <option value="solar">Solar system</option>
+              <option value="suit">Iron Man suit</option>
+            </select>
+            <button id="btnFull" class="btn tiny ghost" type="button" title="Show only the simulated screen, for placing the cube on your phone">Full screen</button>
+          </div>
+        </div>
+        <div class="esp-row">
+          <button id="btnEsp" class="btn tiny" type="button" aria-pressed="false">Connect ESP32</button>
+          <span id="espState" class="esp-state" role="status" aria-live="polite">Plug in the ESP32 by USB, then press Connect.</span>
+        </div>
+        <div class="screen-wrap">
+          <div class="bezel">
+            <canvas id="screen" width="240" height="240" aria-label="Simulated 240 by 240 display"></canvas>
+            <div class="bezel-label">1.3&Prime; &middot; 240&times;240 &middot; simulated</div>
+          </div>
+          <div class="screen-side">
+            <div class="now">
+              <span class="k">Now showing</span>
+              <p id="nowLine">Nothing yet. Connect Spotify, or pick a song below.</p>
+            </div>
+            <div class="transport">
+              <button id="btnRestart" class="btn ghost" title="Go back to the start">Restart</button>
+              <button id="btnPlay" class="btn primary play" title="Play or pause the preview">Play</button>
+              <span class="time" id="timeLabel">0:00 / 0:00</span>
+            </div>
+            <input id="scrub" class="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Timeline">
+            <label class="audio-load">Sync with a song file (optional)
+              <input id="audioFile" type="file" accept="audio/*">
+            </label>
+            <p class="hint" id="audioHint">No audio file loaded &mdash; the preview plays silently. Load the song from your PC to hear it and lock the lyrics to the audio.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<audio id="audioEl" preload="auto"></audio>
+<script src="/static/app.js"></script>
+</body>
+</html>

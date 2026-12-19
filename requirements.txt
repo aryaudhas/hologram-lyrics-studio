@@ -1,0 +1,4 @@
+flask>=3.0
+requests>=2.31
+# Reads the Spotify desktop app on Windows. Not needed on macOS or Linux.
+winrt-Windows.Media.Control>=2.0; sys_platform == "win32"

@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+
+# Arduino build output
+firmware/hologram_display/build/
+
+# Old wiring sheet for the first 0.96" OLED plan. Not part of this build.
+wiring.html
+wiring-diagram.png
+wiring-diagram.svg
+schematic.png
+schematic.svg
+make_diagrams.py
