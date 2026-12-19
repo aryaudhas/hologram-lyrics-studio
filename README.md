@@ -40,8 +40,8 @@ Do not use GPIO2, GPIO8, or GPIO9 (boot pins).
 
 Do these steps one time on each laptop.
 
-1. **Install Python 3** (3.10 or newer). On Windows, tick
-   **Add python.exe to PATH** in the installer.
+1. **Install Python 3.11 or newer** (tested on Windows with Python 3.14).
+   On Windows, tick **Add python.exe to PATH** in the installer.
 2. **Get this project**:
    ```bash
    git clone https://github.com/aryaudhas/hologram-lyrics-studio.git
@@ -74,13 +74,14 @@ Do these steps one time on each laptop.
      No login is needed.
    - **Spotify account** (any laptop, phone, or web player): open the
      [Spotify Developer Dashboard](https://developer.spotify.com/dashboard),
-     sign in, press **Create app**, and add this exact **Redirect URI**:
-     `http://127.0.0.1:50731/`. Copy the app's **Client ID**, paste it in
-     the web app, and press **Connect Spotify**. No client secret is needed.
-     The login stays in that browser only, so connect once on each laptop.
+     sign in, and press **Create app**. If you already made an app for this
+     project, open it instead. Add this exact **Redirect URI**:
+     `http://127.0.0.1:50731/` (the web app shows it too). Copy the app's
+     **Client ID**, paste it in the web app, and press **Connect Spotify**.
+     No client secret is needed. The login stays in that browser only, so
+     connect once on each laptop.
    - **Song by hand**: search a song, type its title, or load an audio file.
-8. **Use the app.** Follow Spotify on this PC, connect a Spotify account, or
-   pick a song by hand. Use the **Lyrics / Earth globe / Solar system /
+8. **Use the app.** Use the **Lyrics / Earth globe / Solar system /
    Iron Man suit** menu to change the screen. **Flip ↔** and **Flip ↕** mirror
    the picture on the preview and on the real TFT. Keep the app tab open in
    Chrome: it keeps running when you switch to other tabs, but closing the tab
@@ -88,8 +89,7 @@ Do these steps one time on each laptop.
 
 To use a phone as the full-screen cube view, start the server on the LAN with
 `python app/server.py --host 0.0.0.0 --port 50731` and open
-`http://<LAPTOP-IP>:50731/?screen=1` on the phone. USB connect works only on
-the laptop in Chrome or Edge at the local `127.0.0.1` address.
+`http://<LAPTOP-IP>:50731/?screen=1` on the phone.
 
 ## Compile the firmware (new board only)
 
@@ -111,3 +111,11 @@ to **Enabled**, and install **Adafruit GFX Library** plus
 | `app/pcmedia.py` | Reads the Spotify desktop app on Windows (no login) |
 | `app/static/` | Web app: 240×240 canvas, animations, ESP32 USB sender |
 | `requirements.txt` | Python packages the app needs |
+
+## Credits
+
+- Earth texture (`app/static/earth_tex.bin`): converted from a public ESP32
+  Earth-globe sketch.
+- Iron Man frames (`app/static/suit/`): rendered from the Iron Man Mark VII
+  model in [ishaan1013/jarvis](https://github.com/ishaan1013/jarvis).
+- Font: Indie Flower, SIL Open Font License (see `app/static/fonts/OFL.txt`).
